@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Check, Loader2, MapPin, X } from 'lucide-react';
+import { ArrowRight, Check, Loader2, LocateFixed, X } from 'lucide-react';
 import { EMAIL_RE, joinWaitlist, savedSignup } from '../../lib/waitlist';
 import { cachedPlace, locateByDevice, locateByNetwork, permissionState } from '../../lib/location';
 
@@ -44,7 +44,7 @@ export function WaitlistProvider({ children }) {
 
   return (
     <WaitlistContext.Provider
-      value={{ interests, addInterest, removeInterest, joined, setJoined, place, open, openWaitlist, close: () => setOpen(false), source }}
+      value={{ interests, addInterest, removeInterest, joined, setJoined, place, setPlace, open, openWaitlist, close: () => setOpen(false), source }}
     >
       {children}
       <WaitlistModal />
@@ -55,17 +55,23 @@ export function WaitlistProvider({ children }) {
 export const useWaitlist = () => useContext(WaitlistContext);
 
 /** The "Join the waitlist" button. Opens the popup, or says you're in once joined. */
-export function JoinButton({ source = 'button', tone = 'blue', className = '', children = 'Join the waitlist' }) {
+export function JoinButton({ source = 'button', tone = 'blue', surface = 'dark', className = '', children = 'Join the waitlist' }) {
   const { openWaitlist, joined } = useWaitlist();
+  const light = surface === 'light';
   if (joined && tone !== 'header') {
     return (
-      <span className={`inline-flex min-h-[48px] items-center gap-2 rounded-full bg-white/10 px-5 text-[15px] font-medium text-white ring-1 ring-white/20 backdrop-blur ${className}`}>
-        <Check size={17} className="text-[#7d9bff]" aria-hidden /> You're on the waitlist
+      <span
+        className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg px-5 text-[15px] font-medium ${
+          light ? 'bg-white text-[#0a0a0b] ring-1 ring-[#175cd4]/15' : 'bg-white/10 text-white ring-1 ring-white/20 backdrop-blur'
+        } ${className}`}
+      >
+        <Check size={17} className={light ? 'text-[#175cd4]' : 'text-[#6fa8ff]'} aria-hidden /> You're on the waitlist
       </span>
     );
   }
+  const look = tone === 'white' || (tone === 'header' && !light) ? 'wl-btn-white' : tone === 'header' ? 'wl-btn-blue' : 'wl-btn-blue';
   return (
-    <button type="button" onClick={() => openWaitlist(source)} className={`${tone === 'white' || tone === 'header' ? 'wl-btn-white' : 'wl-btn-blue'} ${className}`}>
+    <button type="button" onClick={() => openWaitlist(source)} className={`${look} ${className}`}>
       {children}
       <ArrowRight size={17} aria-hidden />
     </button>
@@ -75,7 +81,10 @@ export function JoinButton({ source = 'button', tone = 'blue', className = '', c
 const PHONE_RE = /^[6-9]\d{9}$/; // Indian mobile numbers
 
 function WaitlistModal() {
-  const { open, close, source, interests, removeInterest, joined, setJoined, place } = useWaitlist();
+  const { open, close, source, interests, removeInterest, joined, setJoined, place, setPlace } = useWaitlist();
+  const [area, setArea] = useState('');
+  const areaTouched = useRef(false);
+  const [locating, setLocating] = useState(false);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState({});
@@ -119,6 +128,25 @@ function WaitlistModal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  useEffect(() => {
+    if (open && !areaTouched.current) setArea(placeLabel(place));
+  }, [open, place]);
+
+  const locateMe = async () => {
+    setLocating(true);
+    try {
+      const p = await locateByDevice();
+      setPlace(p);
+      areaTouched.current = false;
+      setArea(placeLabel(p));
+      setErrors((x) => ({ ...x, area: undefined }));
+    } catch {
+      setErrors((x) => ({ ...x, area: 'Couldn’t get your location. Please type your area.' }));
+    } finally {
+      setLocating(false);
+    }
+  };
+
   if (!open) return null;
 
   const digits = phone.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
@@ -127,16 +155,17 @@ function WaitlistModal() {
     e.preventDefault();
     const next = {};
     if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email address.';
-    if (!PHONE_RE.test(digits)) next.phone = 'Enter a 10-digit mobile number.';
+    if (digits && !PHONE_RE.test(digits)) next.phone = 'Enter a 10-digit mobile number, or leave it empty.';
+    if (area.trim().length < 2) next.area = 'Enter your area or locality.';
     setErrors(next);
     if (Object.keys(next).length) {
-      (next.email ? first.current : box.current?.querySelector('input[type=tel]'))?.focus();
+      (next.email ? first.current : next.phone ? box.current?.querySelector('input[type=tel]') : box.current?.querySelector(`#${CSS.escape(id + '-a')}`))?.focus();
       return;
     }
     setStatus('sending');
     setFailure('');
     try {
-      const entry = await joinWaitlist({ email, phone: `+91${digits}`, interests, source, area: placeLabel(place) || undefined });
+      const entry = await joinWaitlist({ email, phone: digits ? `+91${digits}` : undefined, interests, source, area: area.trim() });
       setJoined({ email: entry.email, createdAt: entry.createdAt });
       setStatus('done');
     } catch (err) {
@@ -145,108 +174,134 @@ function WaitlistModal() {
     }
   };
 
-  const field = 'min-h-[52px] w-full rounded-2xl bg-[#f5f5f7] px-4 text-base text-[#0a0a0b] outline-none ring-1 ring-black/5 transition-shadow placeholder:text-[#6e6e73] focus:ring-2 focus:ring-[#0a45ff] focus-visible:ring-offset-0';
+  const field =
+    'h-12 w-full rounded-lg border border-white/15 bg-black px-4 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus:border-white/50 focus-visible:ring-0 focus-visible:ring-offset-0';
+  const bad = '!border-red-400/80';
+  const errText = 'mt-1.5 text-left text-sm text-red-400';
 
   return createPortal(
-    <div className="wl fixed inset-0 z-[100] flex items-end justify-center bg-transparent sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}>
-      <button type="button" className="absolute inset-0 cursor-default bg-[#040a26]/70 backdrop-blur-sm" aria-label="Close" tabIndex={-1} onClick={close} />
-      <div ref={box} className="wl-rise relative w-full max-w-md overflow-hidden rounded-t-[28px] bg-white shadow-[0_40px_120px_-20px_rgba(4,10,38,0.6)] sm:rounded-[28px]" style={{ animationDuration: '.5s' }}>
-        <div className="relative overflow-hidden px-6 pb-6 pt-7 text-white sm:px-8">
-          <div className="absolute inset-0 bg-[#040a26]" aria-hidden />
-          <div className="absolute inset-x-[-30%] bottom-[-60%] h-[160%] bg-[radial-gradient(50%_50%_at_50%_100%,#7d9bff_0%,#2f63ff_30%,#0a45ff_48%,#0a2a9e_70%,transparent_95%)] opacity-80" aria-hidden />
-          <button type="button" onClick={close} className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Close">
-            <X size={18} aria-hidden />
-          </button>
-          <div className="relative">
-            {where && (
-              <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm text-white/80 ring-1 ring-white/15">
-                <MapPin size={14} aria-hidden /> {where}
-              </p>
-            )}
-            <h2 id={`${id}-t`} className="text-[1.9rem] leading-[1.05]">
-              {status === 'done' ? (
-                <>You're on the list.</>
-              ) : (
-                <>
-                  <span className="block">Join the Waitlist.</span>
-                  <span className="block text-white/55">{where ? `Coming Soon to ${where}.` : 'Be First in Line.'}</span>
-                </>
-              )}
-            </h2>
-          </div>
-        </div>
+    <div className="wl fixed inset-0 z-[100] flex items-center justify-center !bg-transparent p-4" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}>
+      <button type="button" className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-sm" aria-label="Close" tabIndex={-1} onClick={close} />
+      <div
+        ref={box}
+        className="wl-rise relative max-h-[calc(100svh-2rem)] w-full max-w-[400px] overflow-y-auto rounded-xl border border-white/10 bg-[#141414] px-6 pb-7 pt-8 text-center text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] sm:px-8"
+        style={{ animationDuration: '.45s' }}
+      >
+        <button type="button" onClick={close} className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white" aria-label="Close">
+          <X size={18} aria-hidden />
+        </button>
+
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/15">
+          {status === 'done' ? <Check size={24} strokeWidth={2.5} aria-hidden /> : <img src="/logo.png" alt="" className="h-8 w-8 rounded-md object-contain" />}
+        </span>
+        <h2 id={`${id}-t`} className="mt-5 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em]">
+          {status === 'done' ? "You're on the list" : 'Join the Waitlist'}
+        </h2>
+        <p className="mt-2 text-[15px] text-white/50">
+          {status === 'done'
+            ? `We'll let you know the moment pickups open ${where ? `in ${where}` : 'near you'}.`
+            : where
+              ? `UrbanWash is starting in ${where} soon.`
+              : 'Be first when we launch near you.'}
+        </p>
 
         {status === 'done' ? (
-          <div className="px-6 pb-7 pt-5 sm:px-8">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a45ff] text-white">
-                <Check size={18} strokeWidth={3} aria-hidden />
-              </span>
-              <p role="status" className="leading-relaxed text-[#6e6e73]">
-                {joined?.email ? (
-                  <>
-                    We'll email <span className="text-[#0a0a0b]">{joined.email}</span>
-                  </>
-                ) : (
-                  <>We'll let you know</>
-                )}{' '}
-                and send an SMS the moment pickups open {where ? `in ${where}` : 'near you'}.
+          <>
+            {joined?.email && (
+              <p role="status" className="mt-6 rounded-lg border border-white/10 bg-black px-4 py-3 text-[15px] text-white/80">
+                {joined.email}
               </p>
-            </div>
-            <button type="button" onClick={close} className="wl-btn-blue mt-6 w-full" ref={first}>
+            )}
+            <button type="button" onClick={close} className="mt-4 h-12 w-full rounded-lg bg-[#ededed] text-base font-medium text-black transition-colors hover:bg-white" ref={first}>
               Done
             </button>
-          </div>
+          </>
         ) : (
-          <form onSubmit={submit} noValidate className="px-6 pb-7 pt-5 sm:px-8">
-            <label htmlFor={`${id}-e`} className="mb-1.5 block text-sm font-medium">Email</label>
-            <input
-              ref={first}
-              id={`${id}-e`}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (errors.email) setErrors((x) => ({ ...x, email: undefined }));
-              }}
-              aria-invalid={!!errors.email || undefined}
-              aria-describedby={errors.email ? `${id}-ee` : undefined}
-              className={`${field} ${errors.email ? '!ring-2 !ring-red-400' : ''}`}
-            />
-            {errors.email && <p id={`${id}-ee`} className="mt-1.5 text-sm text-red-600">{errors.email}</p>}
-
-            <label htmlFor={`${id}-p`} className="mb-1.5 mt-4 block text-sm font-medium">Mobile number</label>
-            <div className={`flex items-center rounded-2xl bg-[#f5f5f7] ring-1 ring-black/5 focus-within:ring-2 focus-within:ring-[#0a45ff] ${errors.phone ? '!ring-2 !ring-red-400' : ''}`}>
-              <span className="select-none border-r border-black/10 pl-4 pr-3 text-base text-[#6e6e73]">+91</span>
+          <form onSubmit={submit} noValidate className="mt-7 space-y-3">
+            <div>
+              <label htmlFor={`${id}-e`} className="sr-only">Email address (required)</label>
               <input
-                id={`${id}-p`}
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="98765 43210"
-                maxLength={14}
-                value={phone}
+                ref={first}
+                id={`${id}-e`}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="name@email.com"
+                value={email}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/[^\d\s+-]/g, ''));
-                  if (errors.phone) setErrors((x) => ({ ...x, phone: undefined }));
+                  setEmail(e.target.value);
+                  if (errors.email) setErrors((x) => ({ ...x, email: undefined }));
                 }}
-                aria-invalid={!!errors.phone || undefined}
-                aria-describedby={errors.phone ? `${id}-pe` : undefined}
-                className="min-h-[52px] w-full bg-transparent px-3 text-base text-[#0a0a0b] outline-none placeholder:text-[#6e6e73] focus-visible:ring-0 focus-visible:ring-offset-0"
+                aria-invalid={!!errors.email || undefined}
+                aria-describedby={errors.email ? `${id}-ee` : undefined}
+                className={`${field} ${errors.email ? bad : ''}`}
               />
+              {errors.email && <p id={`${id}-ee`} className={errText}>{errors.email}</p>}
             </div>
-            {errors.phone && <p id={`${id}-pe`} className="mt-1.5 text-sm text-red-600">{errors.phone}</p>}
+
+            <div>
+              <label htmlFor={`${id}-p`} className="sr-only">Mobile number (optional)</label>
+              <div className={`flex h-12 items-center rounded-lg border border-white/15 bg-black transition-colors hover:border-white/25 focus-within:border-white/50 ${errors.phone ? bad : ''}`}>
+                <span className="select-none border-r border-white/15 pl-4 pr-3 text-base text-white/40">+91</span>
+                <input
+                  id={`${id}-p`}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  placeholder="Mobile number (optional)"
+                  maxLength={14}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value.replace(/[^\d\s+-]/g, ''));
+                    if (errors.phone) setErrors((x) => ({ ...x, phone: undefined }));
+                  }}
+                  aria-invalid={!!errors.phone || undefined}
+                  aria-describedby={errors.phone ? `${id}-pe` : undefined}
+                  className="h-full w-full min-w-0 bg-transparent px-3 text-base text-white outline-none placeholder:text-white/40 focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+              </div>
+              {errors.phone && <p id={`${id}-pe`} className={errText}>{errors.phone}</p>}
+            </div>
+
+            <div>
+              <label htmlFor={`${id}-a`} className="sr-only">Your area (required)</label>
+              <div className={`flex h-12 items-center rounded-lg border border-white/15 bg-black transition-colors hover:border-white/25 focus-within:border-white/50 ${errors.area ? bad : ''}`}>
+                <input
+                  id={`${id}-a`}
+                  type="text"
+                  autoComplete="address-level2"
+                  placeholder="Your area, e.g. Virar West"
+                  value={area}
+                  onChange={(e) => {
+                    areaTouched.current = true;
+                    setArea(e.target.value);
+                    if (errors.area) setErrors((x) => ({ ...x, area: undefined }));
+                  }}
+                  aria-invalid={!!errors.area || undefined}
+                  aria-describedby={errors.area ? `${id}-ae` : undefined}
+                  className="h-full w-full min-w-0 bg-transparent px-4 text-base text-white outline-none placeholder:text-white/40 focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+                <button
+                  type="button"
+                  onClick={locateMe}
+                  disabled={locating}
+                  className="mr-1.5 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-white/15 px-2.5 text-sm text-white/80 transition-colors hover:border-white/30 hover:text-white disabled:opacity-60"
+                  aria-label="Use my current location"
+                >
+                  {locating ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <LocateFixed size={15} aria-hidden />}
+                  <span className="hidden min-[380px]:inline">{locating ? 'Finding…' : 'Locate'}</span>
+                </button>
+              </div>
+              {errors.area && <p id={`${id}-ae`} className={errText}>{errors.area}</p>}
+            </div>
 
             {interests.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-[#6e6e73]">Interested in</span>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-left">
+                <span className="text-sm text-white/40">Interested in</span>
                 {interests.map((it) => (
-                  <span key={it} className="inline-flex items-center gap-1 rounded-full bg-[#eef2ff] py-1 pl-3 pr-1 text-sm text-[#0a2a9e]">
+                  <span key={it} className="inline-flex items-center gap-1 rounded-md border border-white/15 py-0.5 pl-2.5 pr-0.5 text-sm text-white/80">
                     {it}
-                    <button type="button" onClick={() => removeInterest(it)} className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-black/10" aria-label={`Remove ${it}`}>
+                    <button type="button" onClick={() => removeInterest(it)} className="flex h-6 w-6 items-center justify-center rounded hover:bg-white/10" aria-label={`Remove ${it}`}>
                       <X size={13} aria-hidden />
                     </button>
                   </span>
@@ -254,14 +309,23 @@ function WaitlistModal() {
               </div>
             )}
 
-            {failure && <p className="mt-4 text-sm text-red-600" role="alert">{failure}</p>}
+            {failure && <p className="text-sm text-red-400" role="alert">{failure}</p>}
 
-            <button type="submit" disabled={status === 'sending'} className="wl-btn-blue mt-6 w-full">
-              {status === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden /> : null}
+            <button
+              type="submit"
+              disabled={status === 'sending'}
+              className="!mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ededed] text-base font-medium text-black transition-colors hover:bg-white disabled:opacity-70"
+            >
+              {status === 'sending' && <Loader2 size={18} className="animate-spin" aria-hidden />}
               {status === 'sending' ? 'Joining…' : 'Join the waitlist'}
-              {status !== 'sending' && <ArrowRight size={17} aria-hidden />}
             </button>
-            <p className="mt-3 text-center text-sm text-[#6e6e73]">One email and one SMS when we launch near you. No spam.</p>
+
+            <div className="!my-6 h-px bg-white/10" aria-hidden />
+            <p className="text-sm leading-relaxed text-white/40">
+              One message when we launch near you. No spam.
+              <br />
+              Mobile number is optional.
+            </p>
           </form>
         )}
       </div>

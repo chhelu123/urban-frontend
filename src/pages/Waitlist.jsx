@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDown, BedDouble, Clock, Footprints, Leaf, Plus, Shirt, ShieldCheck, Sparkles, Truck, Wallet,
 } from 'lucide-react';
@@ -7,6 +7,7 @@ import { CardDeal } from '@/components/ui/card-deal';
 import { JoinButton, WaitlistProvider, useWaitlist } from '../components/waitlist/WaitlistForm';
 import LocationCheck from '../components/waitlist/LocationCheck';
 import FloatingWardrobe from '../components/waitlist/FloatingWardrobe';
+import BlobBand from '../components/waitlist/BlobBand';
 import { captureAttribution } from '../lib/waitlist';
 import { CONTACT } from '../lib/constants';
 
@@ -76,29 +77,54 @@ const WARDROBE = [
   { name: 'Everyday Load', note: 'A bag of mixed clothes, priced by weight.', price: '₹99 / kg', img: p('folded') },
 ];
 
-const WARDROBE_CARDS = WARDROBE.map((w) => ({
-  label: `${w.name}: ${w.note} ${w.price}.`,
-  content: (
-    <div className="flex h-full w-full flex-col bg-[var(--deal-bg,#fff)] text-[var(--deal-ink,#0a0a0b)] [container-type:size]">
-      <div className="flex items-start justify-between gap-[3cqw] p-[7cqw] pb-0">
-        <span className="text-[10cqw] font-medium leading-none tracking-[-0.035em]">{w.name}</span>
-        <span className="mt-[1cqw] shrink-0 rounded-full border border-current px-[3cqw] py-[1.2cqw] text-[4.2cqw] leading-none text-[var(--deal-mute,#6e6e73)]">
-          {w.price}
-        </span>
+const wardrobeCards = (phone) =>
+  WARDROBE.map((w) => ({
+    label: `${w.name}: ${w.note} ${w.price}.`,
+    content: phone ? (
+      <div className="flex h-full w-full bg-[var(--deal-bg,#fff)] text-[var(--deal-ink,#0a0a0b)] [container-type:size]">
+        <div className="flex w-[54%] flex-col justify-between p-[6cqw]">
+          <span className="text-[8.4cqw] font-medium leading-none tracking-[-0.035em]">{w.name}</span>
+          <span className="text-[3.9cqw] leading-[1.3] text-[var(--deal-mute,#6e6e73)]">{w.note}</span>
+          <span className="self-start rounded-full border border-current px-[3cqw] py-[1.4cqw] text-[3.6cqw] leading-none text-[var(--deal-mute,#6e6e73)]">{w.price}</span>
+        </div>
+        <div className="relative m-[3cqw] ml-0 flex-1 overflow-hidden rounded-[4cqw] bg-[radial-gradient(70%_60%_at_50%_55%,#f5ede3,#e9dece)]">
+          <img src={w.img} alt="" loading="lazy" draggable={false} className={w.cut ? 'absolute inset-0 h-full w-full object-contain p-[2cqw]' : 'absolute inset-0 h-full w-full object-cover'} />
+        </div>
       </div>
-      <span className="px-[7cqw] pt-[3cqw] text-[5cqw] leading-[1.3] text-[var(--deal-mute,#6e6e73)]">{w.note}</span>
-      <div className="relative m-[5cqw] mt-[5cqw] flex-1 overflow-hidden rounded-[6cqw] bg-[radial-gradient(70%_60%_at_50%_55%,#e8eeff,#f5f5f7)]">
-        <img
-          src={w.img}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          className={w.cut ? 'absolute inset-0 h-full w-full object-contain p-[4cqw] drop-shadow-[0_3cqw_4cqw_rgba(10,20,60,0.25)]' : 'absolute inset-0 h-full w-full object-cover'}
-        />
+    ) : (
+      <div className="flex h-full w-full flex-col bg-[var(--deal-bg,#fff)] text-[var(--deal-ink,#0a0a0b)] [container-type:size]">
+        <div className="flex items-start justify-between gap-[3cqw] p-[7cqw] pb-0">
+          <span className="text-[10cqw] font-medium leading-none tracking-[-0.035em]">{w.name}</span>
+          <span className="mt-[1cqw] shrink-0 rounded-full border border-current px-[3cqw] py-[1.2cqw] text-[4.2cqw] leading-none text-[var(--deal-mute,#6e6e73)]">
+            {w.price}
+          </span>
+        </div>
+        <span className="px-[7cqw] pt-[3cqw] text-[5cqw] leading-[1.3] text-[var(--deal-mute,#6e6e73)]">{w.note}</span>
+        <div className="relative m-[5cqw] mt-[5cqw] flex-1 overflow-hidden rounded-[6cqw] bg-[radial-gradient(70%_60%_at_50%_55%,#f5ede3,#e9dece)]">
+          <img
+            src={w.img}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className={w.cut ? 'absolute inset-0 h-full w-full object-contain p-[4cqw] drop-shadow-[0_3cqw_4cqw_rgba(10,20,60,0.25)]' : 'absolute inset-0 h-full w-full object-cover'}
+          />
+        </div>
       </div>
-    </div>
-  ),
-}));
+    ),
+  }));
+
+/** True on phone-width screens (the card decks switch to one column there). */
+function usePhone() {
+  const q = '(max-width: 639px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
 
 const CARE = [
   { icon: Shirt, title: 'Everyday wear', desc: 'Tees, shirts, trousers and kids’ clothes, washed and folded.' },
@@ -123,12 +149,13 @@ const FAQS = [
 ];
 
 /* The demo's night band: deep navy with an electric-blue bloom rising from below. */
-function NightBand({ className = '' }) {
+function NightBand({ className = '', fade = false }) {
   return (
     <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden>
-      <div className="absolute inset-0 bg-[#040a26]" />
-      <div className="absolute inset-x-[-20%] bottom-0 h-[115%] bg-[radial-gradient(55%_62%_at_50%_100%,#dfe7ff_0%,#7d9bff_16%,#2f63ff_32%,#0a45ff_46%,#0a2a9e_64%,#071547_82%,transparent_96%)] opacity-90" />
-      <div className="absolute inset-0 bg-[radial-gradient(40%_50%_at_80%_10%,rgba(10,69,255,0.25),transparent_70%)]" />
+      <div className="absolute inset-0 bg-[#0a1730]" />
+      <div className="absolute inset-x-[-20%] bottom-0 h-[115%] bg-[radial-gradient(55%_62%_at_50%_100%,#e3eeff_0%,#6fa8ff_16%,#2f86ff_32%,#175cd4_46%,#12479f_64%,#0b2350_82%,transparent_96%)] opacity-90" />
+      <div className="absolute inset-0 bg-[radial-gradient(40%_50%_at_80%_10%,rgba(23,92,212,0.25),transparent_70%)]" />
+      {fade && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[#f5eee5]" />}
     </div>
   );
 }
@@ -139,9 +166,9 @@ function Header() {
       <div className="container-page flex h-16 items-center justify-between sm:h-20">
         <a href="#top" className="flex items-center gap-2.5" aria-label="UrbanWash home">
           <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl object-contain" width="36" height="36" />
-          <span className="text-xl font-medium tracking-[-0.03em] text-white">UrbanWash</span>
+          <span className="text-xl font-medium tracking-[-0.03em] text-[#0a0a0b]">UrbanWash</span>
         </a>
-        <JoinButton source="header" tone="header" className="hidden min-h-[42px] px-5 sm:inline-flex" />
+        <JoinButton source="header" tone="header" surface="light" className="hidden min-h-[42px] px-5 sm:inline-flex" />
       </div>
     </header>
   );
@@ -151,39 +178,39 @@ function Hero() {
   const { place, joined } = useWaitlist();
   const where = place?.area || place?.city;
   return (
-    <section id="top" className="relative overflow-hidden pt-20 text-white sm:pt-24">
-      <NightBand />
-      <div className="container-page relative grid items-center gap-6 pb-16 pt-6 lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-24">
+    <section id="top" className="relative overflow-hidden pt-20 text-[#0a0a0b] sm:pt-24">
+      <BlobBand />
+      <div className="container-page relative grid items-center gap-6 pb-24 pt-6 lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-32">
         <div>
           <h1 className="wl-rise text-[clamp(2.6rem,6.4vw,4.75rem)] leading-[1.02] text-balance">
             <span className="block">Fresh Laundry,</span>
-            <span className="block text-white/55">
+            <span className="block text-[#2f86ff]">
               {where ? <>Coming Soon to {where}.</> : <>Coming Soon to Your Door.</>}
             </span>
           </h1>
-          <p className="wl-rise mt-6 max-w-xl text-lg leading-relaxed text-white/65 [animation-delay:120ms]">
+          <p className="wl-rise mt-6 max-w-xl text-lg leading-relaxed text-[#4b4b52] [animation-delay:120ms]">
             Shirts, tees, sarees, jackets and bedsheets, picked up from your door, washed, pressed and back in 24 hours.
           </p>
           <div className="wl-rise mt-7 max-w-xl [animation-delay:200ms]">
             <LocationCheck />
           </div>
           <div id="join" className="wl-rise mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 [animation-delay:280ms]">
-            <JoinButton source="hero" className="min-h-[54px] px-8 text-base" />
-            {!joined && <span className="text-sm text-white/50">Takes 10 seconds. Free.</span>}
+            <JoinButton source="hero" surface="light" className="min-h-[54px] px-8 text-base" />
+            {!joined && <span className="text-sm text-[#6e6e73]">Takes 10 seconds. Free.</span>}
           </div>
-          <ul className="wl-rise mt-7 flex flex-col gap-3 text-[15px] text-white/75 sm:flex-row sm:flex-wrap sm:gap-x-6 [animation-delay:360ms]">
+          <ul className="wl-rise mt-7 flex flex-col gap-3 text-[15px] text-[#3a3a40] sm:flex-row sm:flex-wrap sm:gap-x-6 [animation-delay:360ms]">
             {PROMISES.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-2">
-                <Icon size={17} className="shrink-0 text-[#7d9bff]" aria-hidden /> {text}
+                <Icon size={17} className="shrink-0 text-[#175cd4]" aria-hidden /> {text}
               </li>
             ))}
           </ul>
         </div>
-        <div className="wl-rise [animation-delay:150ms]">
+        <div className="wl-rise -mb-[12%] [animation-delay:150ms] lg:mb-0">
           <FloatingWardrobe />
         </div>
       </div>
-      <a href="#wardrobe" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-sm text-white/60 hover:text-white lg:inline-flex">
+      <a href="#wardrobe" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-sm text-[#3a3a40]/70 hover:text-[#0a0a0b] lg:inline-flex">
         See What We Care For <ArrowDown size={16} className="animate-bounce" aria-hidden />
       </a>
     </section>
@@ -206,7 +233,7 @@ function Showcase() {
         showRating={false}
         imageAspect="4/5"
         imageWidth="52%"
-        likeColor="#0a45ff"
+        likeColor="#175cd4"
         toast="Added to your interests"
         labels={{
           size: 'SERVICE',
@@ -236,17 +263,17 @@ function Showcase() {
 
 function Process() {
   return (
-    <section aria-labelledby="how-title" className="bg-[#040a26]">
-      <CardDeal cards={CARDS} tint="#0a45ff" tintInk="#ffffff" curl={100} length={3.4}>
-        <div className="absolute inset-0 bg-[#040a26]" />
+    <section aria-labelledby="how-title" className="bg-[#0a1730]">
+      <CardDeal cards={CARDS} tint="#175cd4" tintInk="#ffffff" curl={100} length={3.4}>
+        <div className="absolute inset-0 bg-[#0a1730]" />
         <div
           className="absolute inset-x-[-20%] bottom-0 h-[110svh]"
           style={{ opacity: 'calc(0.45 + var(--form) * 0.55)', translate: '0 calc((1 - var(--form)) * 12svh)' }}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(55%_62%_at_50%_100%,#dfe7ff_0%,#7d9bff_16%,#2f63ff_32%,#0a45ff_46%,#0a2a9e_64%,#071547_82%,transparent_96%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(55%_62%_at_50%_100%,#e3eeff_0%,#6fa8ff_16%,#2f86ff_32%,#175cd4_46%,#12479f_64%,#0b2350_82%,transparent_96%)]" />
         </div>
         <div
-          className="absolute inset-x-0 bottom-0 h-[24svh] bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.1)_25%,rgba(255,255,255,0.4)_55%,rgba(255,255,255,0.85)_82%,#fff_100%)]"
+          className="absolute inset-x-0 bottom-0 h-[24svh] bg-[linear-gradient(180deg,rgba(245,238,229,0)_0%,rgba(245,238,229,0.1)_25%,rgba(245,238,229,0.4)_55%,rgba(245,238,229,0.85)_82%,#f5eee5_100%)]"
           style={{ opacity: 'clamp(0, (var(--form) - 0.6) * 2.5, 1)' }}
         />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 pb-[6svh] text-center">
@@ -279,15 +306,16 @@ function AfterDeal() {
 }
 
 function WashDeal() {
+  const phone = usePhone();
   return (
     <section aria-labelledby="wash-title">
-      <CardDeal cards={WARDROBE_CARDS} columns={4} aspect={1.32} radius={22} tint="#0a45ff" tintInk="#ffffff" curl={90} length={3.8} headroom={0.14} footroom={0.08}>
-        <div className="absolute inset-0 bg-white" />
+      <CardDeal key={phone ? 'phone' : 'wide'} cards={wardrobeCards(phone)} columns={4} aspect={phone ? 0.56 : 1.32} radius={22} tint="#175cd4" tintInk="#ffffff" curl={90} length={3.8} headroom={0.14} footroom={0.08}>
+        <div className="absolute inset-0 bg-[#f5eee5]" />
         <div
           className="absolute inset-x-[-20%] bottom-0 h-[90svh]"
           style={{ opacity: 'calc(var(--form) * 0.55)', translate: '0 calc((1 - var(--form)) * 20svh)' }}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(55%_60%_at_50%_100%,#c7d5ff_0%,#e3eaff_40%,transparent_80%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(55%_60%_at_50%_100%,#e2cfb8_0%,#ede2d4_40%,transparent_80%)]" />
         </div>
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 pb-[6svh] text-center">
           <h2
@@ -317,8 +345,8 @@ function CareGrid() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CARE.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="group rounded-3xl bg-[#f5f5f7] p-6 transition-colors hover:bg-[#eef2ff] sm:p-7">
-              <Icon size={26} className="text-[#0a45ff] transition-transform group-hover:-translate-y-0.5" aria-hidden />
+            <div key={title} className="group rounded-3xl bg-[#ebe1d4] p-6 transition-colors hover:bg-[#e3d6c6] sm:p-7">
+              <Icon size={26} className="text-[#175cd4] transition-transform group-hover:-translate-y-0.5" aria-hidden />
               <h3 className="mt-6 text-xl">{title}</h3>
               <p className="mt-1.5 leading-relaxed text-[#6e6e73]">{desc}</p>
             </div>
@@ -337,12 +365,12 @@ function Faq() {
         <h2 className="mb-8 text-center text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05]">
           Good to Know. <span className="text-[#6e6e73]">Before You Join.</span>
         </h2>
-        <div className="divide-y divide-black/10 border-y border-black/10">
+        <div className="divide-y divide-[#d9cbb9] border-y border-[#d9cbb9]">
           {FAQS.map((f) => (
             <details key={f.q} className="group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium tracking-[-0.015em] [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <Plus size={20} className="shrink-0 text-[#0a45ff] transition-transform group-open:rotate-45" aria-hidden />
+                <Plus size={20} className="shrink-0 text-[#175cd4] transition-transform group-open:rotate-45" aria-hidden />
               </summary>
               <p className="mt-2 max-w-2xl leading-relaxed text-[#6e6e73]">{f.a}</p>
             </details>
@@ -385,7 +413,7 @@ function Footer() {
       <div className="container-page flex flex-col items-center justify-between gap-3 text-sm text-[#6e6e73] sm:flex-row">
         <p>© {new Date().getFullYear()} UrbanWash · {CONTACT.area}</p>
         <p>
-          Questions? <a className="text-[#0a0a0b] hover:text-[#0a45ff]" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+          Questions? <a className="text-[#0a0a0b] hover:text-[#175cd4]" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
         </p>
       </div>
     </footer>
@@ -394,10 +422,23 @@ function Footer() {
 
 function MobileJoinBar() {
   const { joined } = useWaitlist();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('join');
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   if (joined) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-white via-white/90 to-white/0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
-      <JoinButton source="mobile-bar" className="w-full" />
+    <div
+      className={`fixed inset-x-0 bottom-0 z-40 transition-[transform,opacity] duration-300 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'}`}
+      aria-hidden={!show || undefined}
+    >
+    <div className=" bg-gradient-to-t from-[#f5eee5] via-[#f5eee5]/90 to-[#f5eee5]/0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+      <JoinButton source="mobile-bar" surface="light" className="w-full" />
+    </div>
     </div>
   );
 }

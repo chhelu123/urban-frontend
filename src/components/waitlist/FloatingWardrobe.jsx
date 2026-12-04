@@ -7,9 +7,10 @@ import gsap from 'gsap';
  * Reduced motion: everything stays still.
  */
 const PIECES = [
-  { src: '/images/garments/tee.webp', alt: 'White cotton t-shirt on a hanger', cls: 'left-[2%] top-[16%] w-[42%] z-10', depth: 40, rot: -8 },
-  { src: '/images/garments/saree.webp', alt: 'Silk saree in magenta and black', cls: 'left-[27%] top-[2%] w-[50%] z-20', depth: 90, rot: 2 },
-  { src: '/images/garments/bomber.webp', alt: 'Rust bomber jacket on a hanger', cls: 'right-[0%] top-[22%] w-[42%] z-30', depth: 140, rot: 7 },
+  { src: '/images/garments/bomber.webp', alt: 'Rust bomber jacket on a hanger', cls: 'left-[-2%] top-[20%] w-[38%] z-10', depth: 30, rot: -8 },
+  { src: '/images/garments/denim.webp', alt: 'Blue denim jacket', cls: 'left-[19%] top-[6%] w-[42%] z-20', depth: 70, rot: -3 },
+  { src: '/images/garments/blazer.webp', alt: 'Black blazer on a hanger', cls: 'left-[41%] top-[9%] w-[40%] z-[25]', depth: 100, rot: 3 },
+  { src: '/images/garments/tee.webp', alt: 'White cotton t-shirt on a hanger', cls: 'right-[-2%] top-[22%] w-[36%] z-30', depth: 140, rot: 8 },
 ];
 
 const BUBBLES = [
@@ -61,8 +62,8 @@ export default function FloatingWardrobe() {
   return (
     <div ref={root} className="relative mx-auto aspect-[1/1] w-full max-w-[560px] [perspective:1200px]">
       {/* Glow and floor */}
-      <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgba(47,99,255,0.55),rgba(10,69,255,0.18)_60%,transparent)] blur-2xl" aria-hidden />
-      <div className="absolute bottom-[6%] left-1/2 h-[7%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(125,155,255,0.45),transparent)] blur-md" aria-hidden />
+      <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.95),rgba(188,210,255,0.35)_60%,transparent)] blur-2xl" aria-hidden />
+      <div className="absolute bottom-[6%] left-1/2 h-[7%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(10,40,120,0.2),transparent)] blur-md" aria-hidden />
 
       {BUBBLES.map((b, i) => (
         <span
@@ -92,7 +93,7 @@ export default function FloatingWardrobe() {
             draggable={false}
             width={720}
             height={900}
-            className={`absolute select-none drop-shadow-[0_28px_34px_rgba(0,0,0,0.45)] ${p.cls}`}
+            className={`absolute select-none drop-shadow-[0_24px_28px_rgba(10,30,90,0.25)] ${p.cls}`}
             style={{ transform: `translateZ(${p.depth}px) rotate(${p.rot}deg)` }}
           />
         ))}

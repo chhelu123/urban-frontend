@@ -89,15 +89,18 @@
 /* ---------- Waitlist page theme (from the card-deal demo) ---------- */
 @layer components {
   .wl {
-    --wl-night: #040a26;
-    --wl-blue: #0a45ff;
+    --wl-night: #0a1730;
+    --wl-blue: #175cd4;
     --wl-ink: #0a0a0b;
     --wl-mute: #6e6e73;
+    --wl-cream: #f5eee5;
+    --wl-sand: #ebe1d4;
     --color-foreground: #0a0a0b;
+    --color-background: #f5eee5;
     --color-muted-foreground: #6e6e73;
     font-family: 'Host Grotesk', system-ui, sans-serif;
     color: var(--wl-ink);
-    background: #fff;
+    background: var(--wl-cream);
   }
   /* :where() keeps this at class strength, so text-* utilities on a heading still win */
   .wl :where(h1, h2, h3, h4) {
@@ -107,13 +110,13 @@
     letter-spacing: -0.035em;
   }
   .wl-btn {
-    @apply inline-flex min-h-[48px] cursor-pointer select-none items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,transform,box-shadow] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[48px] cursor-pointer select-none items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,transform,box-shadow] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
   .wl-btn-blue {
-    @apply wl-btn bg-[#0a45ff] text-white shadow-[0_8px_30px_-8px_rgba(10,69,255,0.7)] hover:bg-[#2f63ff];
+    @apply wl-btn bg-[linear-gradient(#3370d9,#175cd4_62%)] text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_24px_-10px_rgba(23,92,212,0.6)] hover:bg-[linear-gradient(#3d7be6,#1d6fe8_62%)] active:bg-[#175cd4];
   }
   .wl-btn-white {
-    @apply wl-btn bg-white text-[#0a0a0b] hover:bg-[#eef2ff];
+    @apply wl-btn bg-white text-[#0a0a0b] hover:bg-[#eaf3ff];
   }
   .wl-rise {
     animation: wl-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;

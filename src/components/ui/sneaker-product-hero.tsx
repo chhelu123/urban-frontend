@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import gsap from "gsap"
 
 /*
@@ -1024,8 +1025,16 @@ export default function SneakerProductHero({
         </div>
       </div>
 
-      {viewer !== null && views[viewer] && (
-        <div className="snp-viewer" role="dialog" aria-modal="true" aria-label={`${title} photos`}>
+      {/* Portalled to <body>: the section uses container queries, whose containment would
+          otherwise trap this fixed overlay inside the section instead of the viewport. */}
+      {viewer !== null && views[viewer] && createPortal(
+        <div
+          className="snp-viewer"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${title} photos`}
+          style={{ ["--snp-tint" as string]: v ? tintOf(variants[active] ?? v) : "transparent", fontFamily: style?.fontFamily }}
+        >
           <button type="button" className="snp-scrim" aria-label="Close photos" tabIndex={-1} onClick={closeViewer} />
           <div className="snp-box" ref={boxRef}>
             <div className="snp-vbar">
@@ -1091,7 +1100,8 @@ export default function SneakerProductHero({
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )
