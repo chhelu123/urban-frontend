@@ -1,79 +1,49 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Navbar from './components/Navbar';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import BookNow from './pages/BookNow';
-import TrackOrder from './pages/TrackOrder';
-import Pricing from './pages/Pricing';
 import Services from './pages/Services';
-import Dashboard from './pages/Dashboard';
-import Admin from './pages/Admin';
-import Profile from './pages/Profile';
-import useAuthStore from './store/authStore';
+import About from './pages/About';
+import Waitlist from './pages/Waitlist';
 
-const ProtectedRoute = ({ children }) => {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return isAuthenticated ? children : <Navigate to="/login" />;
+const titles = {
+  '/': 'UrbanWash — Laundry, handled.',
+  '/services': 'Services — UrbanWash',
+  '/about': 'About — UrbanWash',
+  '/waitlist': 'Join the waitlist — UrbanWash',
 };
 
-const AdminRoute = ({ children }) => {
-  const { isAuthenticated, user } = useAuthStore();
-  return isAuthenticated && user?.role === 'admin' ? children : <Navigate to="/" />;
-};
+function PageEffects() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    document.title = titles[pathname] || titles['/'];
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
+  return null;
+}
 
-function App() {
+export default function App() {
   return (
-    <Router>
-      <div className="flex flex-col min-h-screen">
-        <Navbar />
+    <BrowserRouter>
+      <PageEffects />
+      <div className="flex min-h-screen flex-col">
+        <Header />
         <main className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/track" element={<TrackOrder />} />
             <Route path="/services" element={<Services />} />
-            <Route
-              path="/book"
-              element={
-                <ProtectedRoute>
-                  <BookNow />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <AdminRoute>
-                  <Admin />
-                </AdminRoute>
-              }
-            />
+            <Route path="/about" element={<About />} />
+            <Route path="/waitlist" element={<Waitlist />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
         <Footer />
       </div>
-    </Router>
+    </BrowserRouter>
   );
 }
-
-export default App;
