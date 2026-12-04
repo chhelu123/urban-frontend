@@ -11,7 +11,6 @@ import BlobBand from '../components/waitlist/BlobBand';
 import { captureAttribution } from '../lib/waitlist';
 import { CONTACT } from '../lib/constants';
 
-const AREA = CONTACT.area.split(',')[0]; // "Nallasopara"
 
 /* ---------- Garment showcase data (SneakerProductHero) ---------- */
 const g = (name) => `/images/garments/${name}.webp`;
@@ -411,7 +410,7 @@ function Footer() {
   return (
     <footer className="py-8 pb-28 sm:pb-8">
       <div className="container-page flex flex-col items-center justify-between gap-3 text-sm text-[#6e6e73] sm:flex-row">
-        <p>© {new Date().getFullYear()} UrbanWash · {CONTACT.area}</p>
+        <p>© {new Date().getFullYear()} UrbanWash</p>
         <p>
           Questions? <a className="text-[#0a0a0b] hover:text-[#175cd4]" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
         </p>
