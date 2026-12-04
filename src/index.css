@@ -99,7 +99,8 @@
     color: var(--wl-ink);
     background: #fff;
   }
-  .wl h1, .wl h2, .wl h3, .wl h4 {
+  /* :where() keeps this at class strength, so text-* utilities on a heading still win */
+  .wl :where(h1, h2, h3, h4) {
     font-family: inherit;
     font-weight: 500;
     color: inherit;

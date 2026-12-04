@@ -241,7 +241,7 @@ function Process() {
         <div className="absolute inset-0 bg-[#040a26]" />
         <div
           className="absolute inset-x-[-20%] bottom-0 h-[110svh]"
-          style={{ opacity: 'calc(0.08 + var(--form) * 0.92)', translate: '0 calc((1 - var(--form)) * 18svh)' }}
+          style={{ opacity: 'calc(0.45 + var(--form) * 0.55)', translate: '0 calc((1 - var(--form)) * 12svh)' }}
         >
           <div className="absolute inset-0 bg-[radial-gradient(55%_62%_at_50%_100%,#dfe7ff_0%,#7d9bff_16%,#2f63ff_32%,#0a45ff_46%,#0a2a9e_64%,#071547_82%,transparent_96%)]" />
         </div>
