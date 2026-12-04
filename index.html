@@ -1,24 +1,71 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>UrbanWash — Laundry, handled.</title>
+    <meta name="description" content="UrbanWash is a laundry and dry-cleaning service with doorstep pickup, launching in Mumbai. Join the waitlist for early access." />
+    <link rel="canonical" href="https://urbanwash.store/" />
     <meta name="theme-color" content="#F5F3EE" />
-    <meta name="description" content="UrbanWash is a laundry and garment-care service launching in Mumbai. Doorstep pickup, careful cleaning, back at your door. Join the waitlist." />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="UrbanWash" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://urbanwash.store/" />
     <meta property="og:title" content="UrbanWash — Laundry, handled." />
-    <meta property="og:description" content="Laundry and garment care with doorstep pickup, launching in Mumbai. Join the waitlist." />
-    <meta property="og:image" content="/logo.png" />
+    <meta property="og:description" content="Laundry and dry cleaning with doorstep pickup, launching in Mumbai. Join the waitlist." />
+    <meta property="og:image" content="https://urbanwash.store/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="UrbanWash — Laundry, handled. Launching in Mumbai." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="UrbanWash — Laundry, handled." />
+    <meta name="twitter:description" content="Laundry and dry cleaning with doorstep pickup, launching in Mumbai." />
+    <meta name="twitter:image" content="https://urbanwash.store/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://urbanwash.store/#org",
+            "name": "UrbanWash",
+            "url": "https://urbanwash.store/",
+            "logo": "https://urbanwash.store/apple-touch-icon.png",
+            "description": "Laundry and dry-cleaning service with doorstep pickup, launching in Mumbai.",
+            "areaServed": { "@type": "City", "name": "Mumbai" }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://urbanwash.store/#site",
+            "url": "https://urbanwash.store/",
+            "name": "UrbanWash",
+            "publisher": { "@id": "https://urbanwash.store/#org" },
+            "inLanguage": "en-IN"
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <title>UrbanWash — Laundry, handled.</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="font-family: Georgia, serif; padding: 40px; max-width: 560px">
+        UrbanWash — laundry and dry cleaning with doorstep pickup, launching in Mumbai. Please turn on JavaScript to join the waitlist.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

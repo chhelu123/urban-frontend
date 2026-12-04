@@ -73,10 +73,42 @@ export const services = [
 ];
 
 export const steps = [
-  { n: '01', title: 'Schedule a pickup', text: 'Choose a time that suits you. We come to your door.' },
-  { n: '02', title: 'We tag and count', text: 'Every piece is counted and tagged in front of you, so nothing goes missing.' },
-  { n: '03', title: 'We clean with care', text: 'Sorted by fabric and colour, cleaned the way the label asks.' },
-  { n: '04', title: 'Back at your door', text: 'Folded, pressed or on hangers, usually within 24–48 hours.' },
+  { n: '01', title: 'Schedule a pickup', text: 'Choose a time that suits you. We come to your door.', status: 'Picked up · 14 pieces' },
+  { n: '02', title: 'We tag and count', text: 'Every piece is counted and tagged in front of you, so nothing goes missing.', status: 'Tagged · No. 000114' },
+  { n: '03', title: 'We clean with care', text: 'Sorted by fabric and colour, cleaned the way the label asks.', status: 'Washing · 40° cotton' },
+  { n: '04', title: 'Back at your door', text: 'Folded, pressed or on hangers, usually within 24–48 hours.', status: 'Folded · 14 / 14 returned' },
+];
+
+// Answers only say what is already promised elsewhere on the site.
+export const faqs = [
+  {
+    q: 'When is UrbanWash launching?',
+    a: 'Soon, one Mumbai neighbourhood at a time. Everyone on the waitlist hears first, and the areas with the most sign-ups open first.',
+  },
+  {
+    q: 'Which areas will you cover?',
+    a: 'We are starting with a few neighbourhoods and growing from there. Tell us your area when you join the waitlist. It directly decides where we go next.',
+  },
+  {
+    q: 'How does pickup work?',
+    a: 'You choose a time and we collect from your door. Every piece is counted and tagged in front of you, and counted again when it comes back.',
+  },
+  {
+    q: 'How long does it take?',
+    a: 'Most orders are back at your door within 24–48 hours.',
+  },
+  {
+    q: 'How much will it cost?',
+    a: 'We will share our prices with everyone on the waitlist before we launch. Joining the waitlist is free and does not commit you to anything.',
+  },
+  {
+    q: 'What if a stain will not come out?',
+    a: 'We tell you before we start if a mark may not lift completely or a fabric is fragile, so there are no surprises.',
+  },
+  {
+    q: 'What do you do with my details?',
+    a: 'We only use them to tell you when UrbanWash launches near you. We never share them, and you can ask us to remove them at any time.',
+  },
 ];
 
 export const standards = [

@@ -2,13 +2,23 @@ import { useState } from 'react';
 import { joinWaitlist } from '../lib/waitlist';
 import { services } from '../lib/content';
 import Arrow from './Arrow';
+import CareIcon from './CareIcon';
+import WaitlistPass from './WaitlistPass';
 
 const initial = { name: '', phone: '', email: '', locality: '', services: [], website: '' };
+
+// Short reference code, e.g. UW-7K2QX (no 0/O/1/I to avoid mix-ups).
+function makeCode() {
+  const abc = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return 'UW-' + Array.from(bytes, (b) => abc[b % abc.length]).join('');
+}
 
 export default function WaitlistForm() {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
+  const [code] = useState(makeCode);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const toggle = (name) =>
@@ -42,6 +52,7 @@ export default function WaitlistForm() {
         email: form.email.trim(),
         locality: form.locality.trim(),
         services: form.services,
+        code,
       });
       setStatus('done');
     } catch {
@@ -51,14 +62,13 @@ export default function WaitlistForm() {
 
   if (status === 'done') {
     return (
-      <div className="border border-rule bg-card p-8" role="status">
-        <p className="eyebrow">You’re on the list</p>
-        <h3 className="mt-3 text-3xl">Thank you, {form.name.trim().split(' ')[0]}.</h3>
-        <p className="mt-3 max-w-md text-muted">
-          We’ll email {form.email.trim()} when UrbanWash starts in {form.locality.trim()}. No spam, just the one message
-          that matters.
-        </p>
-      </div>
+      <WaitlistPass
+        name={form.name.trim()}
+        email={form.email.trim()}
+        locality={form.locality.trim()}
+        services={form.services}
+        code={code}
+      />
     );
   }
 
@@ -105,10 +115,11 @@ export default function WaitlistForm() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(s.name)}
-                className={`border px-3.5 py-2 text-[14px] transition-colors ${
+                className={`inline-flex items-center gap-2 border px-3 py-2 text-[14px] transition-all duration-200 active:scale-95 ${
                   on ? 'border-ink bg-ink text-paper' : 'border-rule bg-card hover:border-ink'
                 }`}
               >
+                <CareIcon name={s.icon} size={18} className={on ? 'text-skydeep' : 'text-muted'} />
                 {s.name}
               </button>
             );
@@ -120,8 +131,16 @@ export default function WaitlistForm() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <button type="submit" className="btn disabled:opacity-60" disabled={status === 'sending'}>
-          {status === 'sending' ? 'Adding you…' : 'Join the waitlist'}
-          {status !== 'sending' && <Arrow />}
+          {status === 'sending' ? (
+            <>
+              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-paper/30 border-t-paper" aria-hidden="true" />
+              Adding you…
+            </>
+          ) : (
+            <>
+              Join the waitlist <Arrow />
+            </>
+          )}
         </button>
         <p className="text-[13px] text-muted">We only use your details to tell you when we launch near you.</p>
       </div>
