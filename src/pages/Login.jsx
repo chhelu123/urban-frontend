@@ -1,100 +1,67 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import useAuthStore from '../store/authStore';
+import { apiError } from '../lib/format';
+import { Alert, Field, PasswordInput, Spinner } from '../components/ui';
+import AuthLayout from '../components/AuthLayout';
 
-const Login = () => {
-  const [formData, setFormData] = useState({ email: '', password: '' });
+export const useReturnTo = () => {
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const from = location.state?.from;
+  const next = params.get('next');
+  if (from) return from.pathname + (from.search || '');
+  if (next && next.startsWith('/') && !next.startsWith('//')) return next;
+  return null;
+};
+
+export default function Login() {
+  const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
+  const [params] = useSearchParams();
+  const { login, isAuthenticated, user } = useAuthStore();
+  const returnTo = useReturnTo();
+
+  if (isAuthenticated && !loading) return <Navigate to={returnTo || (user?.role === 'admin' ? '/admin' : '/dashboard')} replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
-      const { data } = await api.post('/auth/login', formData);
+      const { data } = await api.post('/auth/login', { ...form, email: form.email.trim().toLowerCase() });
       login(data);
-      navigate('/dashboard');
+      navigate(returnTo || (data.role === 'admin' ? '/admin' : '/dashboard'), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
-    } finally {
+      setError(err.response?.status === 401 ? 'That email and password don’t match. Please try again.' : apiError(err, 'Login failed. Please try again.'));
       setLoading(false);
     }
   };
 
+  const toRegister = { pathname: '/register', search: returnTo ? `?next=${encodeURIComponent(returnTo)}` : '' };
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <h2 className="text-4xl font-bold text-gray-900 mb-2">Welcome Back</h2>
-          <p className="text-gray-600">Login to your UrbanWash account</p>
-        </div>
-
-        <div className="card">
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                <input
-                  type="email"
-                  required
-                  className="input-field pl-10"
-                  placeholder="your@email.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  className="input-field pl-10"
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full"
-            >
-              {loading ? 'Logging in...' : 'Login'}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-gray-600">
-              Don't have an account?{' '}
-              <Link to="/register" className="text-primary font-semibold hover:underline">
-                Register here
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      title="Welcome back"
+      subtitle={returnTo?.startsWith('/book') ? 'Log in to book your pickup. Your selections are saved.' : 'Log in to book pickups and track your orders.'}
+      footer={<>New to UrbanWash? <Link to={toRegister} className="font-semibold text-brand-700 hover:underline">Create an account</Link></>}
+    >
+      {params.get('expired') && <Alert tone="info" className="mb-5">Your session expired. Please log in again.</Alert>}
+      {error && <Alert className="mb-5">{error}</Alert>}
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Field label="Email">
+          {(p) => <input {...p} type="email" required autoComplete="email" inputMode="email" autoFocus className="input-field" placeholder="you@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
+        </Field>
+        <Field label="Password">
+          {(p) => <PasswordInput {...p} required autoComplete="current-password" placeholder="Your password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
+        </Field>
+        <button type="submit" disabled={loading || !form.email || !form.password} className="btn-primary btn-lg w-full">
+          {loading ? <><Spinner size={18} /> Logging in…</> : 'Log in'}
+        </button>
+      </form>
+    </AuthLayout>
   );
-};
-
-export default Login;
+}

@@ -1,66 +1,55 @@
-import { Mail, Phone, MapPin, Facebook, Instagram, Twitter } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { CONTACT } from '../lib/constants';
 
-const Footer = () => {
+export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div>
-            <h3 className="text-2xl font-bold mb-4">UrbanWash</h3>
-            <p className="text-gray-400">Professional laundry service delivered to your doorstep.</p>
-            <div className="flex space-x-4 mt-4">
-              <Facebook className="cursor-pointer hover:text-primary transition" size={20} />
-              <Instagram className="cursor-pointer hover:text-primary transition" size={20} />
-              <Twitter className="cursor-pointer hover:text-primary transition" size={20} />
-            </div>
+    <footer className="border-t border-slate-200 bg-slate-50 pb-24 lg:pb-0">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center gap-2">
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" width="36" height="36" />
+            <span className="font-display text-xl font-semibold text-ink">UrbanWash</span>
           </div>
-
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
-            <ul className="space-y-2">
-              <li><Link to="/services" className="text-gray-400 hover:text-white transition">Services</Link></li>
-              <li><Link to="/pricing" className="text-gray-400 hover:text-white transition">Pricing</Link></li>
-              <li><Link to="/track" className="text-gray-400 hover:text-white transition">Track Order</Link></li>
-              <li><Link to="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Services</h4>
-            <ul className="space-y-2 text-gray-400">
-              <li>Wash & Dry</li>
-              <li>Wash & Iron</li>
-              <li>Dry Cleaning</li>
-              <li>Subscription Plans</li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Contact Us</h4>
-            <ul className="space-y-3 text-gray-400">
-              <li className="flex items-center space-x-2">
-                <Phone size={18} />
-                <span>+91 98765 43210</span>
-              </li>
-              <li className="flex items-center space-x-2">
-                <Mail size={18} />
-                <span>info@urbanwash.com</span>
-              </li>
-              <li className="flex items-center space-x-2">
-                <MapPin size={18} />
-                <span>Nallasopara, Palghar</span>
-              </li>
-            </ul>
-          </div>
+          <p className="mt-3 max-w-xs text-slate-600">Laundry, ironing and shoe care picked up from your door and returned fresh in 24 hours.</p>
         </div>
 
-        <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-          <p>&copy; 2024 UrbanWash. All rights reserved.</p>
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-900">Services</h3>
+          <ul className="mt-4 space-y-2.5 text-slate-600">
+            <li><Link to="/services" className="hover:text-brand-700">Wash & Fold</Link></li>
+            <li><Link to="/services" className="hover:text-brand-700">Wash & Iron</Link></li>
+            <li><Link to="/pricing#per-piece" className="hover:text-brand-700">Per-piece pricing</Link></li>
+            <li><Link to="/pricing#per-piece" className="hover:text-brand-700">Shoe cleaning</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-900">Help</h3>
+          <ul className="mt-4 space-y-2.5 text-slate-600">
+            <li><Link to="/book" className="hover:text-brand-700">Book a pickup</Link></li>
+            <li><Link to="/track" className="hover:text-brand-700">Track your order</Link></li>
+            <li><Link to="/pricing#faq" className="hover:text-brand-700">FAQs</Link></li>
+            <li><Link to="/dashboard" className="hover:text-brand-700">My orders</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-900">Contact</h3>
+          <ul className="mt-4 space-y-3 text-slate-600">
+            <li><a href={CONTACT.phoneHref} className="flex items-center gap-2 hover:text-brand-700"><Phone size={17} /> {CONTACT.phone}</a></li>
+            <li><a href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-brand-700"><MessageCircle size={17} /> WhatsApp us</a></li>
+            <li><a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 hover:text-brand-700"><Mail size={17} /> {CONTACT.email}</a></li>
+            <li className="flex items-center gap-2"><MapPin size={17} /> {CONTACT.area}</li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-slate-200">
+        <div className="container-page flex flex-col gap-2 py-5 text-sm text-slate-500 sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} UrbanWash. All rights reserved.</p>
+          <p>Free pickup within {CONTACT.serviceRadius} · Pay after delivery</p>
         </div>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

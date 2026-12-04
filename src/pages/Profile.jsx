@@ -1,293 +1,93 @@
-import { useState, useEffect } from 'react';
-import { User, Mail, Phone, MapPin, Edit2, Save, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { LogOut, MapPin, User } from 'lucide-react';
 import api from '../api/axios';
 import useAuthStore from '../store/authStore';
+import { apiError, formatDate, initials } from '../lib/format';
+import { Alert, Field, PhoneInput, Spinner, useToast } from '../components/ui';
 
-const Profile = () => {
-  const { user, updateUser } = useAuthStore();
-  const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(false);
+const fromUser = (u) => ({
+  name: u?.name || '',
+  phone: u?.phone || '',
+  address: { street: u?.address?.street || '', area: u?.address?.area || '', city: u?.address?.city || 'Nallasopara', pincode: u?.address?.pincode || '' },
+});
+
+export default function Profile() {
+  const { user, updateUser, logout } = useAuthStore();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [form, setForm] = useState(() => fromUser(user));
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    address: {
-      street: '',
-      area: '',
-      city: '',
-      pincode: ''
-    }
-  });
 
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        name: user.name || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        address: {
-          street: user.address?.street || '',
-          area: user.address?.area || '',
-          city: user.address?.city || '',
-          pincode: user.address?.pincode || ''
-        }
-      });
-    }
-  }, [user]);
+  const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(fromUser(user)), [form, user]);
+  const setAddr = (k) => (e) => setForm({ ...form, address: { ...form.address, [k]: k === 'pincode' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value } });
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (form.name.trim().length < 2) return setError('Please enter your name.');
+    if (!/^\d{10}$/.test(form.phone)) return setError('Please enter a valid 10-digit mobile number.');
     setError('');
-    setSuccess('');
-    setLoading(true);
-
+    setSaving(true);
     try {
-      const { data } = await api.patch('/auth/profile', formData);
+      const { data } = await api.patch('/auth/profile', { ...form, name: form.name.trim() });
       updateUser(data);
-      setSuccess('Profile updated successfully!');
-      setIsEditing(false);
+      setForm(fromUser(data));
+      toast('Profile saved');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update profile');
+      setError(apiError(err, "Couldn't save your changes."));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
-  };
-
-  const handleCancel = () => {
-    setFormData({
-      name: user.name || '',
-      email: user.email || '',
-      phone: user.phone || '',
-      address: {
-        street: user.address?.street || '',
-        area: user.address?.area || '',
-        city: user.address?.city || '',
-        pincode: user.address?.pincode || ''
-      }
-    });
-    setIsEditing(false);
-    setError('');
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-gray-900">My Profile</h1>
-            <p className="text-gray-600 mt-2">Manage your account information</p>
+    <div className="min-h-[70vh] bg-slate-50 pb-28 pt-8 lg:pb-12">
+      <div className="container-page max-w-3xl">
+        <div className="mb-6 flex items-center gap-4">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 font-display text-xl font-semibold text-brand-800">{initials(user?.name)}</span>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-semibold">{user?.name}</h1>
+            <p className="truncate text-slate-500">{user?.email}{user?.createdAt ? ` · Member since ${formatDate(user.createdAt, { day: undefined })}` : ''}</p>
           </div>
-          {!isEditing && (
-            <button
-              onClick={() => setIsEditing(true)}
-              className="flex items-center gap-2 btn-primary"
-            >
-              <Edit2 size={20} />
-              Edit Profile
-            </button>
-          )}
         </div>
 
-        {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4">
-            {error}
-          </div>
-        )}
+        <form onSubmit={submit} className="space-y-6">
+          {error && <Alert>{error}</Alert>}
 
-        {success && (
-          <div className="bg-green-50 text-green-600 p-3 rounded-lg mb-4">
-            {success}
-          </div>
-        )}
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* Profile Summary Card */}
-          <div className="card text-center">
-            <div className="w-24 h-24 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-              <User size={48} className="text-white" />
+          <section className="card space-y-5">
+            <h2 className="flex items-center gap-2 text-lg font-semibold"><User size={20} className="text-brand-600" /> Personal details</h2>
+            <Field label="Full name">{(p) => <input {...p} autoComplete="name" className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Mobile number">{(p) => <PhoneInput {...p} value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />}</Field>
+              <Field label="Email" hint="Email can't be changed">{(p) => <input {...p} disabled className="input-field" value={user?.email || ''} />}</Field>
             </div>
-            <h3 className="text-xl font-bold mb-1">{user?.name}</h3>
-            <p className="text-gray-600 text-sm mb-2">{user?.email}</p>
-            <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-              user?.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
-            }`}>
-              {user?.role}
-            </span>
+          </section>
+
+          <section className="card space-y-5">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold"><MapPin size={20} className="text-brand-600" /> Pickup address</h2>
+              <p className="mt-1 text-sm text-slate-500">We'll pre-fill this every time you book.</p>
+            </div>
+            <Field label="Flat / house no., building, street">{(p) => <input {...p} autoComplete="address-line1" className="input-field" placeholder="e.g. Flat 302, Sai Krupa Bldg, Station Road" value={form.address.street} onChange={setAddr('street')} />}</Field>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field label="Area / locality" className="sm:col-span-1">{(p) => <input {...p} className="input-field" placeholder="Nallasopara West" value={form.address.area} onChange={setAddr('area')} />}</Field>
+              <Field label="City">{(p) => <input {...p} autoComplete="address-level2" className="input-field" value={form.address.city} onChange={setAddr('city')} />}</Field>
+              <Field label="Pincode">{(p) => <input {...p} inputMode="numeric" autoComplete="postal-code" className="input-field" placeholder="401203" value={form.address.pincode} onChange={setAddr('pincode')} />}</Field>
+            </div>
+          </section>
+
+          <div className="sticky bottom-20 z-10 flex flex-col-reverse gap-3 sm:static sm:flex-row sm:justify-between lg:bottom-4">
+            <button type="button" onClick={() => { logout(); navigate('/'); }} className="btn-ghost text-red-600 hover:bg-red-50"><LogOut size={18} /> Log out</button>
+            <div className="flex gap-3">
+              {dirty && <button type="button" onClick={() => setForm(fromUser(user))} className="btn-secondary flex-1 sm:flex-none">Discard</button>}
+              <button type="submit" disabled={!dirty || saving} className="btn-primary flex-1 shadow-lift sm:flex-none sm:shadow-sm">
+                {saving ? <><Spinner size={18} /> Saving…</> : 'Save changes'}
+              </button>
+            </div>
           </div>
-
-          {/* Profile Details Form */}
-          <div className="md:col-span-2 card">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Personal Information */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4 flex items-center">
-                  <User className="mr-2" size={20} />
-                  Personal Information
-                </h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                    <input
-                      type="text"
-                      disabled={!isEditing}
-                      className="input-field"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        <Mail className="inline mr-1" size={16} />
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        disabled
-                        className="input-field bg-gray-100"
-                        value={formData.email}
-                      />
-                      <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        <Phone className="inline mr-1" size={16} />
-                        Phone
-                      </label>
-                      <input
-                        type="tel"
-                        disabled={!isEditing}
-                        className="input-field"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Address Information */}
-              <div className="border-t pt-6">
-                <h3 className="text-lg font-semibold mb-4 flex items-center">
-                  <MapPin className="mr-2" size={20} />
-                  Address Information
-                </h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Street Address</label>
-                    <input
-                      type="text"
-                      disabled={!isEditing}
-                      className="input-field"
-                      placeholder="House/Flat number, Building name, Street"
-                      value={formData.address.street}
-                      onChange={(e) => setFormData({ 
-                        ...formData, 
-                        address: { ...formData.address, street: e.target.value } 
-                      })}
-                    />
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Area/Locality</label>
-                      <input
-                        type="text"
-                        disabled={!isEditing}
-                        className="input-field"
-                        placeholder="Area name"
-                        value={formData.address.area}
-                        onChange={(e) => setFormData({ 
-                          ...formData, 
-                          address: { ...formData.address, area: e.target.value } 
-                        })}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
-                      <input
-                        type="text"
-                        disabled={!isEditing}
-                        className="input-field"
-                        placeholder="City"
-                        value={formData.address.city}
-                        onChange={(e) => setFormData({ 
-                          ...formData, 
-                          address: { ...formData.address, city: e.target.value } 
-                        })}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Pincode</label>
-                    <input
-                      type="text"
-                      disabled={!isEditing}
-                      className="input-field"
-                      placeholder="6-digit pincode"
-                      value={formData.address.pincode}
-                      onChange={(e) => setFormData({ 
-                        ...formData, 
-                        address: { ...formData.address, pincode: e.target.value } 
-                      })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              {isEditing && (
-                <div className="flex gap-4 pt-4">
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="btn-primary flex items-center gap-2"
-                  >
-                    <Save size={20} />
-                    {loading ? 'Saving...' : 'Save Changes'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    className="btn-secondary flex items-center gap-2"
-                  >
-                    <X size={20} />
-                    Cancel
-                  </button>
-                </div>
-              )}
-            </form>
-          </div>
-        </div>
-
-        {/* Account Stats */}
-        <div className="grid md:grid-cols-3 gap-6 mt-6">
-          <div className="card bg-gradient-to-br from-blue-50 to-blue-100">
-            <p className="text-sm text-gray-600 mb-1">Member Since</p>
-            <p className="text-xl font-bold text-primary">
-              {new Date(user?.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-            </p>
-          </div>
-
-          <div className="card bg-gradient-to-br from-green-50 to-green-100">
-            <p className="text-sm text-gray-600 mb-1">Account Status</p>
-            <p className="text-xl font-bold text-green-600">Active</p>
-          </div>
-
-          <div className="card bg-gradient-to-br from-purple-50 to-purple-100">
-            <p className="text-sm text-gray-600 mb-1">Account Type</p>
-            <p className="text-xl font-bold text-purple-600 capitalize">{user?.role}</p>
-          </div>
-        </div>
+        </form>
       </div>
     </div>
   );
-};
-
-export default Profile;
+}

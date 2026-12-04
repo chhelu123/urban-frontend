@@ -1,136 +1,86 @@
 import { Link } from 'react-router-dom';
-import { Sparkles, Shirt, Wind, Droplets, Zap, Package } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Droplets, Footprints, Home as HomeIcon, Shirt } from 'lucide-react';
+import usePricing from '../lib/usePricing';
+import { PIECE_CATALOG } from '../lib/constants';
+import { formatINR } from '../lib/format';
+import { SectionHeading } from '../components/ui';
 
-const Services = () => {
-  const services = [
-    {
-      icon: <Droplets size={48} />,
-      title: 'Wash & Dry',
-      price: '₹99/kg',
-      description: 'Premium machine wash with hygienic tumble dry. Perfect for everyday clothes.',
-      features: [
-        'Premium machine wash', 
-        'Hygienic tumble dry', 
-        'Soft fabric finish', 
-        '24hr doorstep delivery',
-        'Free Pickup & Delivery',
-        'Fresh sealed packaging'
-      ]
-    },
-    {
-      icon: <Zap size={48} />,
-      title: 'Wash & Iron',
-      price: '₹149/kg',
-      description: 'Complete laundry service with premium steam ironing for a crisp wrinkle-free finish.',
-      features: [
-        'Premium machine wash', 
-        'Steam ironing', 
-        'Crisp wrinkle-free finish', 
-        '24hr doorstep delivery',
-        'Free Pickup & Delivery',
-        'Fresh sealed packaging'
-      ]
-    }
-  ];
+const pieceIcons = { clothing: Shirt, household: HomeIcon, shoes: Footprints };
+const pieceBlurb = {
+  clothing: 'Formal wear, sarees, kurtas and denim, individually cleaned and pressed.',
+  household: 'Bedsheets, blankets, quilts and curtains, deep-cleaned and fresh.',
+  shoes: 'Sneakers and everyday shoes, cleaned, deodorised and restored.',
+};
 
-  const process = [
-    { step: '1', title: 'Book Online', desc: 'Schedule pickup via website or call' },
-    { step: '2', title: 'We Pickup', desc: 'Free pickup from your doorstep' },
-    { step: '3', title: 'We Clean', desc: 'Professional washing & care' },
-    { step: '4', title: 'We Deliver', desc: 'Fresh laundry delivered back' }
-  ];
-
+export default function Services() {
+  const services = usePricing();
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary to-secondary text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-5xl font-bold mb-6">Our Services</h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
-            Professional laundry services tailored to your needs. From everyday wash to premium dry cleaning.
-          </p>
+    <div>
+      <section className="bg-gradient-to-b from-brand-50 to-white py-14 sm:py-20">
+        <div className="container-page max-w-3xl text-center">
+          <p className="eyebrow mb-2">Our services</p>
+          <h1 className="text-4xl font-semibold sm:text-5xl">Care for everything you wear and use</h1>
+          <p className="mt-4 text-lg text-slate-600">From everyday clothes to blankets and sneakers. Everything is picked up free and back within 24 hours.</p>
+          <Link to="/book" className="btn-primary btn-lg mt-8">Book a pickup <ArrowRight size={18} /></Link>
         </div>
       </section>
 
-      {/* Services Grid */}
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {services.map((service, idx) => (
-              <div key={idx} className="card hover:scale-105 transition-transform">
-                <div className="text-primary mb-4">{service.icon}</div>
-                <h3 className="text-2xl font-bold mb-2">{service.title}</h3>
-                <p className="text-3xl font-bold text-primary mb-4">{service.price}</p>
-                <p className="text-gray-600 mb-6">{service.description}</p>
-                <ul className="space-y-2 mb-6">
-                  {service.features.map((feature, i) => (
-                    <li key={i} className="flex items-center text-sm">
-                      <div className="w-2 h-2 bg-primary rounded-full mr-2"></div>
-                      {feature}
-                    </li>
+      <section className="py-14 sm:py-16">
+        <div className="container-page">
+          <SectionHeading eyebrow="By weight" title="Everyday laundry">Best value for regular clothes. A rough weight is enough: we weigh at pickup.</SectionHeading>
+          <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+            {services.map((s) => (
+              <div key={s.id} className={`card flex flex-col ${s.popular ? 'border-2 border-brand-600' : ''}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">{s.id === 'wash-dry' ? <Droplets size={24} /> : <Shirt size={24} />}</div>
+                  <p className="text-right"><span className="font-display text-3xl font-semibold text-ink">{formatINR(s.price)}</span><span className="text-slate-500">/kg</span></p>
+                </div>
+                <h2 className="mt-4 text-2xl font-semibold">{s.name}</h2>
+                <p className="mt-1 text-slate-600">{s.blurb}</p>
+                <ul className="mt-5 flex-1 space-y-2.5">
+                  {[...s.features, 'Free pickup & delivery', '24-hour turnaround'].map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-slate-700"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-fresh-600" /> {f}</li>
                   ))}
                 </ul>
-                <Link to="/book" className="btn-primary w-full text-center block">
-                  Book Now
-                </Link>
+                <Link to={`/book?service=${s.id}`} className={`${s.popular ? 'btn-primary' : 'btn-secondary'} mt-6 w-full`}>Book {s.name}</Link>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl font-bold text-center mb-12">How It Works</h2>
-          <div className="grid md:grid-cols-4 gap-8">
-            {process.map((item, idx) => (
-              <div key={idx} className="text-center">
-                <div className="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-4">
-                  {item.step}
+      <section className="bg-slate-50 py-14 sm:py-16">
+        <div className="container-page">
+          <SectionHeading eyebrow="By piece" title="Special care items">Priced per item, for things that need individual attention.</SectionHeading>
+          <div className="grid gap-5 md:grid-cols-3">
+            {PIECE_CATALOG.map((c) => {
+              const Icon = pieceIcons[c.id];
+              const min = Math.min(...c.items.map((i) => i.price));
+              return (
+                <div key={c.id} className="card flex flex-col">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-fresh-50 text-fresh-700"><Icon size={24} /></div>
+                  <h3 className="mt-4 text-xl font-semibold">{c.label}</h3>
+                  <p className="mt-1 flex-1 text-slate-600">{pieceBlurb[c.id]}</p>
+                  <p className="mt-4 text-slate-500">from <span className="font-display text-2xl font-semibold text-ink">{formatINR(min)}</span></p>
+                  <Link to="/pricing#per-piece" className="mt-4 inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">See prices <ArrowRight size={16} /></Link>
                 </div>
-                <h3 className="text-xl font-bold mb-2">{item.title}</h3>
-                <p className="text-gray-600">{item.desc}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Additional Services */}
-      <section className="py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl font-bold text-center mb-12">Additional Services</h2>
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="card">
-              <Shirt className="text-primary mb-4" size={40} />
-              <h3 className="text-2xl font-bold mb-2">Special Items</h3>
-              <p className="text-gray-600 mb-4">We handle special items with extra care:</p>
-              <ul className="space-y-2">
-                <li>• Blankets & Comforters - ₹200/piece</li>
-                <li>• Bedsheets - ₹100/piece</li>
-                <li>• Curtains - Custom pricing</li>
-                <li>• Suits & Formal wear - Premium care</li>
-              </ul>
+      <section className="py-14 sm:py-16">
+        <div className="container-page">
+          <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-brand-700 p-8 text-center sm:p-12 md:flex-row md:text-left">
+            <div>
+              <h2 className="text-2xl font-semibold text-white sm:text-3xl">Not sure which service you need?</h2>
+              <p className="mt-2 text-brand-100">Just book a pickup and add a note. We'll recommend the right care.</p>
             </div>
-
-
+            <Link to="/book" className="btn btn-lg shrink-0 bg-white text-brand-800 hover:bg-brand-50">Book a pickup</Link>
           </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-primary text-white py-16">
-        <div className="max-w-4xl mx-auto text-center px-4">
-          <h2 className="text-4xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-xl mb-8 text-blue-100">Book your first order and experience hassle-free laundry</p>
-          <Link to="/book" className="bg-white text-primary px-8 py-4 rounded-lg font-semibold text-lg hover:bg-gray-100 transition inline-block">
-            Book Now
-          </Link>
         </div>
       </section>
     </div>
   );
-};
-
-export default Services;
+}

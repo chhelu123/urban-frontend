@@ -1,173 +1,82 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, Lock, MapPin } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import useAuthStore from '../store/authStore';
+import { apiError } from '../lib/format';
+import { Alert, Field, PasswordInput, PhoneInput, Spinner } from '../components/ui';
+import AuthLayout from '../components/AuthLayout';
+import { useReturnTo } from './Login';
 
-const Register = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    address: { street: '', area: '', city: 'Nallasopara', pincode: '' }
-  });
+const validators = {
+  name: (v) => (v.trim().length < 2 ? 'Please enter your name.' : ''),
+  phone: (v) => (!/^[6-9]\d{9}$/.test(v) ? 'Enter a valid 10-digit mobile number.' : ''),
+  email: (v) => (!/^\S+@\S+\.\S+$/.test(v.trim()) ? 'Enter a valid email address.' : ''),
+  password: (v) => (v.length < 6 ? 'Use at least 6 characters.' : ''),
+};
+
+export default function Register() {
+  const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' });
+  const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
+  const { login, isAuthenticated } = useAuthStore();
+  const returnTo = useReturnTo();
+
+  if (isAuthenticated && !loading) return <Navigate to={returnTo || '/dashboard'} replace />;
+
+  const errs = Object.fromEntries(Object.entries(validators).map(([k, fn]) => [k, fn(form[k])]));
+  const show = (k) => (touched[k] ? errs[k] : '');
+  const blur = (k) => () => setTouched((t) => ({ ...t, [k]: true }));
+  const upd = (k) => (e) => setForm({ ...form, [k]: e?.target ? e.target.value : e });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched({ name: true, phone: true, email: true, password: true });
+    if (Object.values(errs).some(Boolean)) return;
     setError('');
     setLoading(true);
-
     try {
-      const { data } = await api.post('/auth/register', formData);
+      const { data } = await api.post('/auth/register', {
+        name: form.name.trim(),
+        phone: form.phone,
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        address: { city: 'Nallasopara' },
+      });
       login(data);
-      navigate('/dashboard');
+      navigate(returnTo || '/book', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
-    } finally {
+      const msg = apiError(err, 'Could not create your account. Please try again.');
+      setError(msg === 'User already exists' ? 'An account with this email or phone already exists. Try logging in instead.' : msg);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-8">
-          <h2 className="text-4xl font-bold text-gray-900 mb-2">Create Account</h2>
-          <p className="text-gray-600">Join UrbanWash for hassle-free laundry</p>
-        </div>
-
-        <div className="card">
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                  <input
-                    type="text"
-                    required
-                    className="input-field pl-10"
-                    placeholder="John Doe"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                  <input
-                    type="tel"
-                    required
-                    className="input-field pl-10"
-                    placeholder="9876543210"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                <input
-                  type="email"
-                  required
-                  className="input-field pl-10"
-                  placeholder="your@email.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3.5 text-gray-400" size={20} />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  className="input-field pl-10"
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className="border-t pt-6">
-              <h3 className="text-lg font-semibold mb-4 flex items-center">
-                <MapPin className="mr-2" size={20} />
-                Address Details
-              </h3>
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  required
-                  className="input-field"
-                  placeholder="Street Address"
-                  value={formData.address.street}
-                  onChange={(e) => setFormData({ ...formData, address: { ...formData.address, street: e.target.value } })}
-                />
-                <div className="grid md:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    required
-                    className="input-field"
-                    placeholder="Area"
-                    value={formData.address.area}
-                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address, area: e.target.value } })}
-                  />
-                  <input
-                    type="text"
-                    required
-                    className="input-field"
-                    placeholder="Pincode"
-                    value={formData.address.pincode}
-                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address, pincode: e.target.value } })}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full"
-            >
-              {loading ? 'Creating Account...' : 'Create Account'}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-gray-600">
-              Already have an account?{' '}
-              <Link to="/login" className="text-primary font-semibold hover:underline">
-                Login here
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      title="Create your account"
+      subtitle="It takes 30 seconds. You'll add your pickup address when you book."
+      footer={<>Already have an account? <Link to="/login" state={returnTo ? { from: { pathname: returnTo } } : undefined} className="font-semibold text-brand-700 hover:underline">Log in</Link></>}
+    >
+      {error && <Alert className="mb-5">{error}</Alert>}
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Field label="Full name" error={show('name')}>
+          {(p) => <input {...p} autoComplete="name" autoFocus className={`input-field ${show('name') ? 'input-error' : ''}`} placeholder="e.g. Priya Sharma" value={form.name} onChange={upd('name')} onBlur={blur('name')} />}
+        </Field>
+        <Field label="Mobile number" error={show('phone')} hint="Our pickup partner will call this number">
+          {(p) => <PhoneInput {...p} className={show('phone') ? 'input-error' : ''} placeholder="98765 43210" value={form.phone} onChange={upd('phone')} onBlur={blur('phone')} />}
+        </Field>
+        <Field label="Email" error={show('email')}>
+          {(p) => <input {...p} type="email" autoComplete="email" inputMode="email" className={`input-field ${show('email') ? 'input-error' : ''}`} placeholder="you@example.com" value={form.email} onChange={upd('email')} onBlur={blur('email')} />}
+        </Field>
+        <Field label="Create password" error={show('password')} hint="At least 6 characters">
+          {(p) => <PasswordInput {...p} autoComplete="new-password" className={show('password') ? 'input-error' : ''} value={form.password} onChange={upd('password')} onBlur={blur('password')} />}
+        </Field>
+        <button type="submit" disabled={loading} className="btn-primary btn-lg w-full">
+          {loading ? <><Spinner size={18} /> Creating account…</> : 'Create account'}
+        </button>
+      </form>
+    </AuthLayout>
   );
-};
-
-export default Register;
+}
